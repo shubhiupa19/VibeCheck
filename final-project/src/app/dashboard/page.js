@@ -4,10 +4,12 @@ import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import jwt from "jsonwebtoken";
 import { useRouter } from "next/navigation";
+import Spinner from "@/app/components/Spinner";
 const DashboardPage = () => {
   const [friends, setFriends] = useState([]);
   const [recentInteractions, setRecentInteractions] = useState([]);
   const [username, setUsername] = useState("");
+  const [loading, setLoading] = useState(true);
   const router = useRouter();
   const fetchFriends = async () => {
     try {
@@ -51,12 +53,12 @@ const DashboardPage = () => {
 
   const fetchUsername = () => {
     const token = localStorage.getItem("token");
-    if(!token) {
+    if (!token) {
       console.log("No token provided");
       return;
     }
     const decoded = jwt.decode(token);
-    
+
     const username = decoded.username;
     console.log(username);
     return username;
@@ -65,6 +67,7 @@ const DashboardPage = () => {
   const handleLogout = () => {
     localStorage.removeItem("token");
     router.push("/login");
+    return;
   };
 
   useEffect(() => {
@@ -72,20 +75,31 @@ const DashboardPage = () => {
     if (!token) {
       router.push("/login");
     }
-    fetchFriends();
-    fetchRecentInteractions();
+
+    const loadData = async () => {
+      await Promise.all([fetchFriends(), fetchRecentInteractions()]);
+      setLoading(false);
+    };
     setUsername(fetchUsername());
+    loadData();
   }, []);
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-white">
+        <Spinner />
+      </div>
+    );
+  }
   return (
     <div>
       <div className="absolute top-4 right-4">
-      <button
-        onClick={handleLogout}
-        className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 mt-2 ml-auto"
-      >
-        {" "}
-        Log Out
-      </button>
+        <button
+          onClick={handleLogout}
+          className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 mt-2 ml-auto"
+        >
+          {" "}
+          Log Out
+        </button>
       </div>
       <div className="flex flex-col items-center justify-center h-screen bg-white">
         <h1 className="text-5xl font-bold mb-5">{`Welcome to VibeCheck, ${username}!`}</h1>

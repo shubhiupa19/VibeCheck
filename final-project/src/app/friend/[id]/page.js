@@ -5,12 +5,16 @@ import { useParams } from "next/navigation";
 import { format } from "date-fns";
 import Link from "next/link";
 import LineChart from "@/app/components/LineChart";
+import Spinner from "@/app/components/Spinner";
 
 const FriendPage = () => {
   // instantiating the router object
   const router = useRouter();
   // setting up the state for the friend object
   const [friend, setFriend] = useState({ interactions: [] });
+
+  // adding the loading state
+  const [loading, setLoading] = useState(true);
 
   // extracting the id from the URL using useParams hook, which extracts the id/params from the URL
   // https://nextjs.org/docs/app/api-reference/functions/use-params
@@ -30,11 +34,14 @@ const FriendPage = () => {
       if (response.ok) {
         console.log("Friend fetched successfully!", data);
         setFriend(data);
+        setLoading(false);
       } else {
         console.log("Error with fetching friend");
+        setLoading(false);
       }
     } catch (error) {
       console.log(error);
+      setLoading(false);
     }
   };
 
@@ -46,10 +53,17 @@ const FriendPage = () => {
   }, [id]);
 
   const labels = friend.interactions.map((interaction) =>
-    format(new Date(interaction.date), "MM/dd/yyyy")
+    format(new Date(interaction.date), "MM/dd/yyyy"),
   );
   const data = friend.interactions.map((interaction) => interaction.rating);
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-white">
+        <Spinner />
+      </div>
+    );
+  }
   return (
     <div className="relative h-screen bg-white">
       <div className="absolute top-4 left-4">
