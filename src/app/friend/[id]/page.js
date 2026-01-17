@@ -16,9 +16,16 @@ const FriendPage = () => {
   // adding the loading state
   const [loading, setLoading] = useState(true);
 
+  // const adding state management variales for editing the friend
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editAbout, setEditAbout] = useState('');
+
   // extracting the id from the URL using useParams hook, which extracts the id/params from the URL
   // https://nextjs.org/docs/app/api-reference/functions/use-params
   const { id } = useParams();
+
+  
 
   const fetchFriend = async () => {
     try {
@@ -35,6 +42,8 @@ const FriendPage = () => {
         console.log("Friend fetched successfully!", data);
         setFriend(data);
         setLoading(false);
+        setEditName(data.name)
+        setEditAbout(data.about?.join(", ") || "")
       } else {
         console.log("Error with fetching friend");
         setLoading(false);
@@ -43,6 +52,24 @@ const FriendPage = () => {
       console.log(error);
       setLoading(false);
     }
+  };
+
+  const handleSave = async () => {
+    const response = await fetch(`/api/friends/${id}`, {
+      method: "PUT",
+      headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`, "Content-Type": 'application/json',
+    },
+    body: JSON.stringify({
+      name:editName,
+      about: editAbout.split(",").map(s => s.trim())
+    }),
+  });
+
+  if (response.ok) {
+    const updated = await response.json();
+    setFriend(updated);
+    setIsEditing(false);
+  }
   };
 
   useEffect(() => {
@@ -84,16 +111,39 @@ const FriendPage = () => {
         className="flex flex-col items-center justify-center bg-white"
         style={{ paddingTop: "8rem" }}
       >
-        <h1 className="text-4xl font-bold text-gray-800 mt-4">{friend.name}</h1>
-
-        <h4 className="text-lg text-gray-600 mb-6 italic">
-          {/* https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/isArray */}
-          {Array.isArray(friend.about) && friend.about.length > 0 ? (
-            <span className="text-gray-500">{friend.about.join(", ")}</span>
-          ) : (
-            <span className="text-gray-500">No details available</span>
-          )}
-        </h4>
+       {isEditing ? (                                                                                                                                 
+    <div className="flex flex-col gap-2 w-full max-w-md">                                                                                        
+      <input                                                                                                                                     
+        value={editName}                                                                                                                         
+        onChange={(e) => setEditName(e.target.value)}                                                                                            
+        className="border p-2 rounded text-gray-800"                                                                                             
+      />                                                                                                                                         
+      <input                                                                                                                                     
+        value={editAbout}                                                                                                                        
+        onChange={(e) => setEditAbout(e.target.value)}                                                                                           
+        placeholder="Details (comma-separated)"                                                                                                  
+        className="border p-2 rounded text-gray-800"                                                                                             
+      />                                                                                                                                         
+      <div className="flex gap-2">                                                                                                               
+        <button onClick={handleSave} className="bg-green-500 text-white px-4 py-2 rounded">Save</button>                                         
+        <button onClick={() => setIsEditing(false)} className="bg-gray-300 px-4 py-2 rounded">Cancel</button>                                    
+      </div>                                                                                                                                     
+    </div>                                                                                                                                       
+  ) : (                                                                                                                                          
+    <>                                                                                                                                           
+      <h1 className="text-4xl font-bold text-gray-800 mt-4">{friend.name}</h1>                                                                   
+      <h4 className="text-lg text-gray-600 mb-6 italic">                                                                                         
+        {Array.isArray(friend.about) && friend.about.length > 0 ? (                                                                              
+          <span className="text-gray-500">{friend.about.join(", ")}</span>                                                                       
+        ) : (                                                                                                                                    
+          <span className="text-gray-500">No details available</span>                                                                            
+        )}                                                                                                                                       
+      </h4>                                                                                                                                      
+      <button onClick={() => setIsEditing(true)} className="bg-blue-500 text-white px-4 py-2 rounded mb-4">                                      
+        Edit Friend                                                                                                                              
+      </button>                                                                                                                                  
+    </>                                                                                                                                          
+  )}         
 
         <ul className="w-full max-w-2xl space-y-4">
           {friend.interactions?.length > 0 ? (

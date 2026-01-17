@@ -10,7 +10,7 @@ export async function GET(req, { params }) {
     if (!friend) {
       return NextResponse.json(
         { message: "Friend not found" },
-        { status: 404 }
+        { status: 404 },
       );
     }
     if (!friend.interactions) {
@@ -27,5 +27,28 @@ export async function GET(req, { params }) {
       status: 404,
       message: "Friend not found",
     });
+  }
+}
+
+export async function PUT(req, { params }) {
+  await dbConnect();
+  const id = (await params).id;
+  const { name, about } = await req.json();
+
+  // https://www.geeksforgeeks.org/mongodb/mongoose-findbyidandupdate-function/
+  try {
+    const friend = await Friend.findByIdAndUpdate(id, { name, about }, { new: true });
+    if (!friend) {
+      return NextResponse.json(
+        { message: "Friend not found" },
+        { status: 404 },
+      );
+    }
+    return NextResponse.json(friend);
+  } catch (error) {
+    return NextResponse.json(
+      { message: "Error updating friend" },
+      { status: 500 },
+    );
   }
 }
