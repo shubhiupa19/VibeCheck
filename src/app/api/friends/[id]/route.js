@@ -37,7 +37,11 @@ export async function PUT(req, { params }) {
 
   // https://www.geeksforgeeks.org/mongodb/mongoose-findbyidandupdate-function/
   try {
-    const friend = await Friend.findByIdAndUpdate(id, { name, about }, { new: true });
+    const friend = await Friend.findByIdAndUpdate(
+      id,
+      { name, about },
+      { new: true },
+    );
     if (!friend) {
       return NextResponse.json(
         { message: "Friend not found" },
