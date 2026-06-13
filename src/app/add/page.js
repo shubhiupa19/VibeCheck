@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import FriendForm from "../components/FriendForm";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -8,26 +8,23 @@ const AddFriendPage = () => {
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.push("/login");
-    }
+    if (!localStorage.getItem("token")) router.push("/login");
   }, []);
 
   return (
-    <div>
-        <div className="absolute top-4 left-4">
-        <Link href="/dashboard">
-          <button className="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg mt-2 ">
-            Back to Dashboard
-          </button>
+    <div className="min-h-screen bg-slate-50">
+      <nav className="bg-white border-b border-slate-200 px-6 py-4">
+        <Link href="/dashboard" className="text-slate-500 hover:text-green-600 transition-colors text-sm font-medium">
+          ← Dashboard
         </Link>
+      </nav>
+      <div className="max-w-lg mx-auto px-6 py-10">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-slate-800">Add a Friend</h1>
+          <p className="text-slate-500 mt-1">Who do you want to keep in touch with?</p>
+        </div>
+        <FriendForm />
       </div>
-    
-    <div className="flex flex-col items-center justify-start p-6">
-      <h1 className="text-3xl font-bold text-gray-800 mb-6">Add Friend</h1>
-      <FriendForm />
-    </div>
     </div>
   );
 };

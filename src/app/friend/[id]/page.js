@@ -7,31 +7,21 @@ import Link from "next/link";
 import LineChart from "@/app/components/LineChart";
 import Spinner from "@/app/components/Spinner";
 
+const RATING_LABELS = { 1: "Rough", 2: "Meh", 3: "Good", 4: "Great", 5: "Amazing" };
+const RATING_COLORS = { 1: "text-red-500", 2: "text-orange-400", 3: "text-amber-400", 4: "text-emerald-500", 5: "text-green-500" };
+
 const FriendPage = () => {
-  // instantiating the router object
   const router = useRouter();
-  // setting up the state for the friend object
   const [friend, setFriend] = useState({ interactions: [] });
-
-  // adding the loading state
   const [loading, setLoading] = useState(true);
-
-  // const adding state management variales for editing the friend
   const [isEditing, setIsEditing] = useState(false);
-  const [editName, setEditName] = useState('');
-  const [editAbout, setEditAbout] = useState('');
-
-  // extracting the id from the URL using useParams hook, which extracts the id/params from the URL
-  // https://nextjs.org/docs/app/api-reference/functions/use-params
+  const [editName, setEditName] = useState("");
+  const [editAbout, setEditAbout] = useState("");
   const { id } = useParams();
-
-  
 
   const fetchFriend = async () => {
     try {
-      // fetch the friend by using the id we extracted from the router object
       const response = await fetch(`/api/friends/${id}`, {
-        method: "GET",
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
           "Content-Type": "application/json",
@@ -39,17 +29,11 @@ const FriendPage = () => {
       });
       const data = await response.json();
       if (response.ok) {
-        console.log("Friend fetched successfully!", data);
         setFriend(data);
-        setLoading(false);
-        setEditName(data.name)
-        setEditAbout(data.about?.join(", ") || "")
-      } else {
-        console.log("Error with fetching friend");
-        setLoading(false);
+        setEditName(data.name);
+        setEditAbout(data.about?.join(", ") || "");
       }
-    } catch (error) {
-      console.log(error);
+    } finally {
       setLoading(false);
     }
   };
@@ -57,129 +41,147 @@ const FriendPage = () => {
   const handleSave = async () => {
     const response = await fetch(`/api/friends/${id}`, {
       method: "PUT",
-      headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`, "Content-Type": 'application/json',
-    },
-    body: JSON.stringify({
-      name:editName,
-      about: editAbout.split(",").map(s => s.trim())
-    }),
-  });
-
-  if (response.ok) {
-    const updated = await response.json();
-    setFriend(updated);
-    setIsEditing(false);
-  }
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ name: editName, about: editAbout.split(",").map((s) => s.trim()) }),
+    });
+    if (response.ok) {
+      setFriend(await response.json());
+      setIsEditing(false);
+    }
   };
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) {
-      router.push("/login");
-    }
+    if (!localStorage.getItem("token")) router.push("/login");
     fetchFriend();
   }, [id]);
 
-  const labels = friend.interactions.map((interaction) =>
-    format(new Date(interaction.date), "MM/dd/yyyy"),
-  );
-  const data = friend.interactions.map((interaction) => interaction.rating);
+  const labels = friend.interactions.map((i) => format(new Date(i.date), "MM/dd"));
+  const data = friend.interactions.map((i) => i.rating);
+  const avgRating = data.length ? (data.reduce((a, b) => a + b, 0) / data.length).toFixed(1) : null;
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-white">
+      <div className="flex items-center justify-center h-screen bg-slate-50">
         <Spinner />
       </div>
     );
   }
-  return (
-    <div className="relative h-screen bg-white">
-      <div className="absolute top-4 left-4">
-        <Link href="/dashboard">
-          <button className="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg mt-2 ">
-            Back to Dashboard
-          </button>
-        </Link>
-      </div>
-      <div className="absolute top-4 right-4">
-        <Link href={`/friend/${id}/add-interaction`}>
-          <button className="mb-4 bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg">
-            Add Interaction
-          </button>
-        </Link>
-      </div>
-      <div
-        className="flex flex-col items-center justify-center bg-white"
-        style={{ paddingTop: "8rem" }}
-      >
-       {isEditing ? (                                                                                                                                 
-    <div className="flex flex-col gap-2 w-full max-w-md">                                                                                        
-      <input                                                                                                                                     
-        value={editName}                                                                                                                         
-        onChange={(e) => setEditName(e.target.value)}                                                                                            
-        className="border p-2 rounded text-gray-800"                                                                                             
-      />                                                                                                                                         
-      <input                                                                                                                                     
-        value={editAbout}                                                                                                                        
-        onChange={(e) => setEditAbout(e.target.value)}                                                                                           
-        placeholder="Details (comma-separated)"                                                                                                  
-        className="border p-2 rounded text-gray-800"                                                                                             
-      />                                                                                                                                         
-      <div className="flex gap-2">                                                                                                               
-        <button onClick={handleSave} className="bg-green-500 text-white px-4 py-2 rounded">Save</button>                                         
-        <button onClick={() => setIsEditing(false)} className="bg-gray-300 px-4 py-2 rounded">Cancel</button>                                    
-      </div>                                                                                                                                     
-    </div>                                                                                                                                       
-  ) : (                                                                                                                                          
-    <>                                                                                                                                           
-      <h1 className="text-4xl font-bold text-gray-800 mt-4">{friend.name}</h1>                                                                   
-      <h4 className="text-lg text-gray-600 mb-6 italic">                                                                                         
-        {Array.isArray(friend.about) && friend.about.length > 0 ? (                                                                              
-          <span className="text-gray-500">{friend.about.join(", ")}</span>                                                                       
-        ) : (                                                                                                                                    
-          <span className="text-gray-500">No details available</span>                                                                            
-        )}                                                                                                                                       
-      </h4>                                                                                                                                      
-      <button onClick={() => setIsEditing(true)} className="bg-blue-500 text-white px-4 py-2 rounded mb-4">                                      
-        Edit Friend                                                                                                                              
-      </button>                                                                                                                                  
-    </>                                                                                                                                          
-  )}         
 
-        <ul className="w-full max-w-2xl space-y-4">
-          {friend.interactions?.length > 0 ? (
-            friend.interactions.map((interaction) => (
-              <li
-                key={interaction.date}
-                className="border border-gray-300 rounded-lg p-4 bg-white shadow-sm hover:shadow-md"
-              >
-                <div className="flex flex-col space-y-2">
-                  <p className=" text-gray-700">
-                    <span className="font-semibold">Date: </span>
-                    {format(new Date(interaction.date), "MM/dd/yy")}
-                  </p>
-                  <p className="text-gray-700">
-                    <span className="font-semibold">Activity: </span>
-                    {interaction.activity}
-                  </p>
-                  <p className="text-gray-700">
-                    <span className="font-semibold">Rating: </span>
-                    {interaction.rating}
-                  </p>
-                  <p className="text-gray-700">
-                    <span className="font-semibold">Emoji: </span>
-                    {interaction.emoji}
-                  </p>
-                </div>
-              </li>
-            ))
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* Navbar */}
+      <nav className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+        <Link href="/dashboard" className="flex items-center gap-2 text-slate-500 hover:text-green-600 transition-colors text-sm font-medium">
+          ← Dashboard
+        </Link>
+        <Link href={`/friend/${id}/add-interaction`}>
+          <button className="bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition-colors">
+            + Log Interaction
+          </button>
+        </Link>
+      </nav>
+
+      <div className="max-w-3xl mx-auto px-6 py-10">
+        {/* Friend Header */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
+          {isEditing ? (
+            <div className="flex flex-col gap-3">
+              <input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="text-2xl font-bold text-slate-800 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-300"
+              />
+              <input
+                value={editAbout}
+                onChange={(e) => setEditAbout(e.target.value)}
+                placeholder="Details, comma-separated"
+                className="text-sm text-slate-500 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-300"
+              />
+              <div className="flex gap-2 mt-1">
+                <button onClick={handleSave} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">Save</button>
+                <button onClick={() => setIsEditing(false)} className="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-xl text-sm font-semibold transition-colors">Cancel</button>
+              </div>
+            </div>
           ) : (
-            <p className="text-gray-500 text-center">No interactions found.</p>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h1 className="text-3xl font-bold text-slate-800">{friend.name}</h1>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {friend.about?.map((detail, i) => (
+                    <span key={i} className="bg-green-50 text-green-700 text-xs font-medium px-3 py-1 rounded-full border border-green-100">
+                      {detail}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center gap-3 flex-shrink-0">
+                {avgRating && (
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-amber-400">★ {avgRating}</p>
+                    <p className="text-xs text-slate-400">avg vibe</p>
+                  </div>
+                )}
+                <button onClick={() => setIsEditing(true)} className="text-sm px-3 py-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors">
+                  Edit
+                </button>
+              </div>
+            </div>
           )}
-        </ul>
-        {/* creating a line chart with ratings on the y-axis and dates on x-axis */}
-        <div className="mt-8 w-full max-w-2xl">
-          <LineChart ratings={data} dates={labels} />
         </div>
+
+        {/* Chart */}
+        {data.length > 1 && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
+            <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-widest mb-4">Vibe Over Time</h2>
+            <LineChart ratings={data} dates={labels} />
+          </div>
+        )}
+
+        {/* Interactions */}
+        <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">
+          Interactions ({friend.interactions?.length || 0})
+        </h2>
+        {friend.interactions?.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <p className="text-4xl mb-3">💬</p>
+            <p className="text-slate-500 mb-4">No interactions logged yet.</p>
+            <Link href={`/friend/${id}/add-interaction`}>
+              <button className="bg-green-600 hover:bg-green-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors">
+                Log your first one
+              </button>
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {[...friend.interactions].reverse().map((interaction, i) => (
+              <div key={i} className="bg-white rounded-2xl border border-slate-200 p-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-lg">{interaction.emoji || "👍"}</span>
+                      <p className="font-semibold text-slate-800">{interaction.activity}</p>
+                    </div>
+                    {interaction.newDetail && (
+                      <p className="text-sm text-slate-500 mt-1">
+                        <span className="font-medium text-slate-600">Learned: </span>{interaction.newDetail}
+                      </p>
+                    )}
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className={`font-bold text-lg ${RATING_COLORS[interaction.rating]}`}>
+                      {Array.from({ length: interaction.rating }).map((_, j) => <span key={j}>★</span>)}
+                    </p>
+                    <p className={`text-xs font-medium ${RATING_COLORS[interaction.rating]}`}>{RATING_LABELS[interaction.rating]}</p>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-400 mt-3">{format(new Date(interaction.date), "MMMM d, yyyy")}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
