@@ -25,12 +25,10 @@ const AddInteractionPage = () => {
     try {
       const response = await fetch(`/api/friends/${id}/interactions`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ date, activity, newDetail, rating: Number(rating), emoji }),
       });
+      if (response.status === 401) { router.push("/login"); return; }
       if (response.ok) router.push(`/friend/${id}`);
     } finally {
       setSubmitting(false);
@@ -38,10 +36,12 @@ const AddInteractionPage = () => {
   };
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) { router.push("/login"); return; }
-    fetch(`/api/friends/${id}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-    }).then((r) => r.json()).then((d) => setFriendName(d.name));
+    const load = async () => {
+      const res = await fetch(`/api/friends/${id}`);
+      if (res.status === 401) { router.push("/login"); return; }
+      if (res.ok) { const d = await res.json(); setFriendName(d.name); }
+    };
+    load();
   }, [id]);
 
   return (

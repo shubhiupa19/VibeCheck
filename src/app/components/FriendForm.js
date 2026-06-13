@@ -12,14 +12,12 @@ const FriendForm = () => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const response = await fetch("api/add", {
+      const response = await fetch("/api/add", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, about: about.split(",").map((s) => s.trim()).filter(Boolean) }),
       });
+      if (response.status === 401) { router.push("/login"); return; }
       if (response.ok) router.push("/dashboard");
     } finally {
       setSubmitting(false);

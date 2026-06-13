@@ -1,58 +1,35 @@
 import dbConnect from "../../../../lib/dbConnect";
-import { NextApirequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import Friend from "../../../../models/Friend";
+import { verifyToken } from "../../../../lib/auth";
+
 export async function GET(req, { params }) {
   await dbConnect();
-  // learned about how to use the params object from this link: https://nextjs.org/docs/app/building-your-application/routing/route-handlers#dynamic-route-segments
+  const decoded = verifyToken(req);
+  if (!decoded) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+
   const id = (await params).id;
   try {
     const friend = await Friend.findById(id);
-    if (!friend) {
-      return NextResponse.json(
-        { message: "Friend not found" },
-        { status: 404 },
-      );
-    }
-    if (!friend.interactions) {
-      friend.interactions = [];
-    } else {
-      friend.interactions = friend.interactions.map((interaction) => ({
-        ...interaction,
-        date: interaction.date || new Date().toISOString().split("T")[0],
-      }));
-    }
+    if (!friend) return NextResponse.json({ message: "Friend not found" }, { status: 404 });
     return NextResponse.json(friend);
-  } catch (error) {
-    return NextResponse.json({
-      status: 404,
-      message: "Friend not found",
-    });
+  } catch {
+    return NextResponse.json({ message: "Friend not found" }, { status: 404 });
   }
 }
 
 export async function PUT(req, { params }) {
   await dbConnect();
+  const decoded = verifyToken(req);
+  if (!decoded) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+
   const id = (await params).id;
   const { name, about } = await req.json();
-
-  // https://www.geeksforgeeks.org/mongodb/mongoose-findbyidandupdate-function/
   try {
-    const friend = await Friend.findByIdAndUpdate(
-      id,
-      { name, about },
-      { new: true },
-    );
-    if (!friend) {
-      return NextResponse.json(
-        { message: "Friend not found" },
-        { status: 404 },
-      );
-    }
+    const friend = await Friend.findByIdAndUpdate(id, { name, about }, { new: true });
+    if (!friend) return NextResponse.json({ message: "Friend not found" }, { status: 404 });
     return NextResponse.json(friend);
-  } catch (error) {
-    return NextResponse.json(
-      { message: "Error updating friend" },
-      { status: 500 },
-    );
+  } catch {
+    return NextResponse.json({ message: "Error updating friend" }, { status: 500 });
   }
 }

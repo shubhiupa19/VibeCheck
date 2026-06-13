@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
-import jwt from "jsonwebtoken";
 import { useRouter } from "next/navigation";
 import Spinner from "@/app/components/Spinner";
 
@@ -10,7 +9,6 @@ const AVATAR_COLORS = [
   "bg-green-500", "bg-pink-500", "bg-blue-500",
   "bg-emerald-500", "bg-amber-500", "bg-rose-500",
 ];
-
 const getColor = (name) => AVATAR_COLORS[name?.charCodeAt(0) % AVATAR_COLORS.length];
 
 const DashboardPage = () => {
@@ -20,31 +18,36 @@ const DashboardPage = () => {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  const fetchFriends = async () => {
-    const response = await fetch("/api/friends", {
-      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-    });
-    if (response.ok) setFriends(await response.json());
-  };
-
-  const fetchRecentInteractions = async () => {
-    const response = await fetch("/api/recentInteractions", {
-      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-    });
-    if (response.ok) setRecentInteractions(await response.json());
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem("token");
+  const handleLogout = async () => {
+    await fetch("/api/logout", { method: "POST" });
     router.push("/login");
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) { router.push("/login"); return; }
-    const decoded = jwt.decode(token);
-    setUsername(decoded.username);
-    Promise.all([fetchFriends(), fetchRecentInteractions()]).then(() => setLoading(false));
+    const load = async () => {
+      const meRes = await fetch("/api/me");
+      if (!meRes.ok) { router.push("/login"); return; }
+      const me = await meRes.json();
+      setUsername(me.username);
+
+      const [friendsRes, interactionsRes] = await Promise.all([
+        fetch("/api/friends"),
+        fetch("/api/recentInteractions"),
+      ]);
+
+      if (friendsRes.ok) {
+        const data = await friendsRes.json();
+        data.sort((a, b) => {
+          const aDate = a.interactions?.at(-1)?.date ?? a.createdAt ?? 0;
+          const bDate = b.interactions?.at(-1)?.date ?? b.createdAt ?? 0;
+          return new Date(bDate) - new Date(aDate);
+        });
+        setFriends(data);
+      }
+      if (interactionsRes.ok) setRecentInteractions(await interactionsRes.json());
+      setLoading(false);
+    };
+    load();
   }, []);
 
   if (loading) {
@@ -57,7 +60,6 @@ const DashboardPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Navbar */}
       <nav className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
         <span className="text-xl font-bold text-green-600 tracking-tight">VibeCheck</span>
         <div className="flex items-center gap-4">
@@ -72,7 +74,6 @@ const DashboardPage = () => {
       </nav>
 
       <div className="max-w-5xl mx-auto px-6 py-10">
-        {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-slate-800">Your People</h1>
@@ -86,7 +87,6 @@ const DashboardPage = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Friends */}
           <div className="lg:col-span-2">
             <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">Friends ({friends.length})</h2>
             {friends.length === 0 ? (
@@ -117,7 +117,6 @@ const DashboardPage = () => {
             )}
           </div>
 
-          {/* Recent Interactions */}
           <div>
             <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">Recent Activity</h2>
             <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">

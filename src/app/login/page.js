@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -10,19 +10,21 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
+  useEffect(() => {
+    fetch("/api/me").then((r) => { if (r.ok) router.push("/dashboard"); });
+  }, []);
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("api/login", {
+      const response = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
-      const data = await response.json();
       if (response.ok) {
-        localStorage.setItem("token", data.token);
         router.push("/dashboard");
       } else {
         setError("Invalid username or password.");
@@ -35,7 +37,7 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center px-4">
+    <div className="min-h-screen w-full bg-slate-50 flex flex-col items-center justify-center px-4">
       <div className="mb-8 text-center">
         <h1 className="text-4xl font-bold text-green-600 tracking-tight">VibeCheck</h1>
         <p className="text-slate-500 mt-2">Track the relationships that matter.</p>

@@ -20,32 +20,23 @@ const FriendPage = () => {
   const { id } = useParams();
 
   const fetchFriend = async () => {
-    try {
-      const response = await fetch(`/api/friends/${id}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-          "Content-Type": "application/json",
-        },
-      });
-      const data = await response.json();
-      if (response.ok) {
-        setFriend(data);
-        setEditName(data.name);
-        setEditAbout(data.about?.join(", ") || "");
-      }
-    } finally {
-      setLoading(false);
+    const response = await fetch(`/api/friends/${id}`);
+    if (response.status === 401) { router.push("/login"); return; }
+    const data = await response.json();
+    if (response.ok) {
+      setFriend(data);
+      setEditName(data.name);
+      setEditAbout(data.about?.join(", ") || "");
+      document.title = `${data.name} | VibeCheck`;
     }
+    setLoading(false);
   };
 
   const handleSave = async () => {
     const response = await fetch(`/api/friends/${id}`, {
       method: "PUT",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ name: editName, about: editAbout.split(",").map((s) => s.trim()) }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: editName, about: editAbout.split(",").map((s) => s.trim()).filter(Boolean) }),
     });
     if (response.ok) {
       setFriend(await response.json());
@@ -53,10 +44,7 @@ const FriendPage = () => {
     }
   };
 
-  useEffect(() => {
-    if (!localStorage.getItem("token")) router.push("/login");
-    fetchFriend();
-  }, [id]);
+  useEffect(() => { fetchFriend(); }, [id]);
 
   const labels = friend.interactions.map((i) => format(new Date(i.date), "MM/dd"));
   const data = friend.interactions.map((i) => i.rating);
@@ -72,7 +60,6 @@ const FriendPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Navbar */}
       <nav className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
         <Link href="/dashboard" className="flex items-center gap-2 text-slate-500 hover:text-green-600 transition-colors text-sm font-medium">
           ← Dashboard
@@ -85,7 +72,6 @@ const FriendPage = () => {
       </nav>
 
       <div className="max-w-3xl mx-auto px-6 py-10">
-        {/* Friend Header */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
           {isEditing ? (
             <div className="flex flex-col gap-3">
@@ -110,7 +96,7 @@ const FriendPage = () => {
               <div>
                 <h1 className="text-3xl font-bold text-slate-800">{friend.name}</h1>
                 <div className="flex flex-wrap gap-2 mt-3">
-                  {friend.about?.map((detail, i) => (
+                  {friend.about?.filter(d => d.trim()).map((detail, i) => (
                     <span key={i} className="bg-green-50 text-green-700 text-xs font-medium px-3 py-1 rounded-full border border-green-100">
                       {detail}
                     </span>
@@ -132,7 +118,6 @@ const FriendPage = () => {
           )}
         </div>
 
-        {/* Chart */}
         {data.length > 1 && (
           <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
             <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-widest mb-4">Vibe Over Time</h2>
@@ -140,7 +125,6 @@ const FriendPage = () => {
           </div>
         )}
 
-        {/* Interactions */}
         <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">
           Interactions ({friend.interactions?.length || 0})
         </h2>
