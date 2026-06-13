@@ -78,7 +78,7 @@ const LoginPage = () => {
       </div>
 
       <p className="text-slate-500 text-sm mt-6">
-        Don't have an account?{" "}
+        Don&apos;t have an account?{" "}
         <Link href="/register" className="text-green-600 hover:text-green-700 font-semibold">
           Register
         </Link>

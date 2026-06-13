@@ -42,7 +42,7 @@ const FriendForm = () => {
       </div>
       <div>
         <label htmlFor="about" className="block text-sm font-semibold text-slate-700 mb-1">About them</label>
-        <p className="text-xs text-slate-400 mb-2">Comma-separated facts — e.g. "Met in college, loves hiking, from NYC"</p>
+        <p className="text-xs text-slate-400 mb-2">Comma-separated facts — e.g. &ldquo;Met in college, loves hiking, from NYC&rdquo;</p>
         <input
           type="text"
           id="about"
